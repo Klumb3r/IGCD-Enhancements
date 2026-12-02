@@ -2,11 +2,13 @@
 
 A [Tampermonkey](https://www.tampermonkey.net/) userscript that adds vehicle make logos, clickable information, and external search links to [IGCD](https://igcd.net/), the Internet Game Cars Database.
 
-**Version:** 3.1 | **Updated:** November 24, 2026 | **Author:** Klumb3r
+**Version:** 4.0 | **Updated:** December 1, 2026 | **Author:** Klumb3r
 
 ## Features
 
 * **Vehicle make logos:** Displays the make's logo next to the vehicle title, using an extensive built-in table of IGCD make IDs.
+* **Fictional vehicle makes:** Loads the fictional makes catalog from this GitHub repository.
+* **Responsive layouts:** Adapts vehicle, game, make, track, unknown vehicle, and comment pages to phones and smaller screens.
 * **Make recognition without a logo:** Recognizes makes independently of logo availability, keeping the make and model separate when the make is in the table.
 * **Clickable logo area:** Opens the make's page, respecting the country of origin and supported special cases. If the logo is unavailable, the transparent 100×80 area remains clickable for recognized makes.
 * **Clickable vehicle information:** Adds IGCD search links to the year, make, model, Surname, Chassis, and Extra info.
@@ -43,12 +45,10 @@ Tampermonkey should detect the script and display an installation page. Click **
 
 ## Usage
 
-The script runs automatically on IGCD vehicle and game pages:
+The script runs automatically across IGCD pages.
 
 ```text
-*://*.igcd.net/vehicle.php?id=*
-*://*.igcd.net/game.php?id=*
-*://*.igcd.net/yourcomments.php*
+*://*.igcd.net/*
 ```
 
 ### Vehicle pages
@@ -83,13 +83,19 @@ These links open searches; they do not confirm that a game or DLC is available o
 
 ## Changelog
 
+### Version 4.0 - December 1, 2026
+
+* Added logos for fictional makes.
+* Added support for phones and small screens, including improved layouts for games, pages, logos, lists, and comments.
+* Updated the built-in make table.
+
 ### Version 3.1 - November 24, 2026
 
-* Expanded and corrected the built-in make ID table, adding and removing entries to fix misspellings, duplicates, and invalid or outdated makes.
-* Added support for French interface labels on vehicle and game pages.
+* Added French language support to vehicle and game pages.
 * Fixed developer and publisher search links on game pages, including comma-separated names.
-* Made contributor names below vehicle images clickable, linking to their IGCD contributor listings.
-* Adjusted comments table layout so long content wraps without distorting the page.
+* Added clickable links to contributor names below vehicle images.
+* Improved the comments table so long messages display without stretching the page.
+* Updated the built-in make table.
 
 ### Version 3.0.1 - November 16, 2026
 
@@ -97,22 +103,22 @@ These links open searches; they do not confirm that a game or DLC is available o
 
 ### Version 3.0 - November 15, 2026
 
-* Added an extensive built-in make ID table for more reliable make recognition and numeric logo URLs used by IGCD V4.
-* Separated make recognition from logo availability. Known makes without logos now retain their correct make/model separation instead of falling back to a shorter make with a matching logo.
-* Fixed the previously reported make-matching cases involving American-prefixed makes, Derby Works, Bell Boeing, Lake Shore, and Bristol Boats.
-* Fixed make/model recognition for Devel Sixteen without relying on the incorrectly named logo file.
-* Improved support for makes beginning with numbers, including 23 August Works.
-* Added a clickable transparent 100×80 logo area for recognized makes whose logo is missing or fails to load.
-* Added make-name tooltips to the logo area, including when no logo is available.
-* Added a game-name tooltip to the cover on vehicle pages, using the existing page title without additional requests.
-* Prioritized recognized make links already present in the original vehicle title, with text matching as a fallback.
-* Made known-make title processing independent of logo loading and removed the preliminary logo request for those makes.
-* Optimized fallback matching to select the longest known make in one pass.
-* Removed duplicate logo URL attempts and added a three-second timeout per request in the legacy logo search.
-* Normalized repeated spaces, tabs, line breaks, and non-breaking spaces before recognizing the vehicle title.
-* Added site-name tooltips and accessibility labels to external game and DLC icons.
-* Prevented duplicate external game and DLC icon groups if their functions run again.
-* Updated make entries and simplified exceptions now covered by the ID table, while preserving supported country-specific logos and special links.
+* Added a built-in list of vehicle makes to improve make and model recognition and logo matching.
+* Improved recognition by matching known makes separately from their logos, so names remain correct when a logo is missing and shorter makes are not mistaken for longer ones.
+* Fixed make matching for American-prefixed makes, Derby Works, Bell Boeing, Lake Shore, Bristol Boats, and Devel Sixteen.
+* Improved make detection by checking the make link first.
+* Improved make detection when no make link is available by checking the vehicle title.
+* Improved support for makes that begin with numbers.
+* Improved support for makes with special names.
+* Improved title matching by handling repeated spaces and line breaks consistently.
+* Improved title updates by processing known makes without waiting for logos to load.
+* Added a clickable logo area for recognized makes.
+* Added the game name when hovering over its cover on vehicle pages.
+* Updated make entries and simplified special cases.
+* Improved logo searches by avoiding repeated requests and stopping requests that take longer than three seconds.
+* Added tooltips to external game and DLC icons to show their destination.
+* Added accessibility labels to external game and DLC icons.
+* Fixed duplicate external game and DLC icons appearing when page content updates more than once.
 
 ### Version 2.0 - April 30, 2026
 

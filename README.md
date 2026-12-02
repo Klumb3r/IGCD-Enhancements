@@ -2,13 +2,13 @@
 
 A [Tampermonkey](https://www.tampermonkey.net/) userscript that adds vehicle make logos, clickable information, and external search links to [IGCD](https://igcd.net/), the Internet Game Cars Database.
 
-**Version:** 4.0 | **Updated:** December 1, 2026 | **Author:** Klumb3r
+**Version:** 4.0.1 | **Updated:** December 2, 2026 | **Author:** Klumb3r
 
 ## Features
 
 * **Vehicle make logos:** Displays the make's logo next to the vehicle title, using an extensive built-in table of IGCD make IDs.
 * **Fictional vehicle makes:** Loads the fictional makes catalog from this GitHub repository.
-* **Responsive layouts:** Adapts vehicle, game, make, track, unknown vehicle, and comment pages to phones and smaller screens.
+* **Responsive layouts:** Adapts vehicle, game, make, track, unknown vehicle, and comment pages to mobiles and smaller screens.
 * **Make recognition without a logo:** Recognizes makes independently of logo availability, keeping the make and model separate when the make is in the table.
 * **Clickable logo area:** Opens the make's page, respecting the country of origin and supported special cases. If the logo is unavailable, the transparent 100×80 area remains clickable for recognized makes.
 * **Clickable vehicle information:** Adds IGCD search links to the year, make, model, Surname, Chassis, and Extra info.
@@ -83,10 +83,14 @@ These links open searches; they do not confirm that a game or DLC is available o
 
 ## Changelog
 
+### Version 4.0.1 - December 2, 2026
+
+* Added mobile layout support to more IGCD pages.
+
 ### Version 4.0 - December 1, 2026
 
 * Added logos for fictional makes.
-* Added support for phones and small screens, including improved layouts for games, pages, logos, lists, and comments.
+* Added support for mobiles and small screens, including improved layouts for games, pages, logos, lists, and comments.
 * Updated the built-in make table.
 
 ### Version 3.1 - November 24, 2026

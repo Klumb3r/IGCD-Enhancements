@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         IGCD Enhancements
-// @version      4.0
+// @version      4.0.1
 // @updateURL    https://raw.githubusercontent.com/Klumb3r/IGCD-Enhancements/main/IGCD-Enhancements.user.js
 // @downloadURL  https://raw.githubusercontent.com/Klumb3r/IGCD-Enhancements/main/IGCD-Enhancements.user.js
 // @author       Klumb3r
@@ -4818,6 +4818,7 @@
         const isGamePage = window.location.pathname.includes('game.php');
         const isGamesListPage = window.location.pathname.includes('games.php');
         const isContributorGamesPage = window.location.pathname.includes('gameslistcontribu.php');
+        const isContributionsPage = window.location.pathname.endsWith('/contrib.php');
         const isGameSearchPage = window.location.pathname.includes('search.php') &&
             new URLSearchParams(window.location.search).get('type') === 'jeux';
         const isCircuitsListPage = /\/circuits(?:l)?\.php$/.test(window.location.pathname);
@@ -4827,7 +4828,7 @@
         const isMakePage = window.location.pathname.includes('marque.php');
         const isMakeModelPage = window.location.pathname.includes('marque2.php');
         const isUnknownPage = window.location.pathname.includes('unknown.php');
-        if (!isGamePage && !isGamesListPage && !isContributorGamesPage && !isGameSearchPage && !isCircuitsListPage && !isMakesByCountryPage && !isMakesListPage && !isNewPage && !isMakePage && !isMakeModelPage && !isUnknownPage) return;
+        if (!isGamePage && !isGamesListPage && !isContributorGamesPage && !isContributionsPage && !isGameSearchPage && !isCircuitsListPage && !isMakesByCountryPage && !isMakesListPage && !isNewPage && !isMakePage && !isMakeModelPage && !isUnknownPage) return;
 
         if (isGamePage) {
             const tabList = Array.from(document.querySelectorAll('ul')).find(list => {
@@ -4975,7 +4976,7 @@
                 }
             });
         }
-        if (isGamesListPage || isContributorGamesPage || isGameSearchPage || isCircuitsListPage || isMakesByCountryPage || isMakesListPage || isNewPage) {
+        if (isGamesListPage || isContributorGamesPage || isContributionsPage || isGameSearchPage || isCircuitsListPage || isMakesByCountryPage || isMakesListPage || isNewPage) {
             document.querySelectorAll('.row').forEach(row => {
                 const platformColumns = Array.from(row.children).filter(column =>
                     column.matches('[class*="col-"]') && (

@@ -4817,7 +4817,9 @@
     const fixGamePageMobileLayout = () => {
         const isGamePage = window.location.pathname.includes('game.php');
         const isGamesListPage = window.location.pathname.includes('games.php');
-        const isContributorGamesPage = window.location.pathname.includes('gameslist.php');
+        const isContributorGamesPage = window.location.pathname.includes('gameslistcontribu.php');
+        const isGameSearchPage = window.location.pathname.includes('search.php') &&
+            new URLSearchParams(window.location.search).get('type') === 'jeux';
         const isCircuitsListPage = /\/circuits(?:l)?\.php$/.test(window.location.pathname);
         const isMakesByCountryPage = window.location.pathname.includes('marquespays.php');
         const isMakesListPage = window.location.pathname.includes('marques.php');
@@ -4825,7 +4827,7 @@
         const isMakePage = window.location.pathname.includes('marque.php');
         const isMakeModelPage = window.location.pathname.includes('marque2.php');
         const isUnknownPage = window.location.pathname.includes('unknown.php');
-        if (!isGamePage && !isGamesListPage && !isContributorGamesPage && !isCircuitsListPage && !isMakesByCountryPage && !isMakesListPage && !isNewPage && !isMakePage && !isMakeModelPage && !isUnknownPage) return;
+        if (!isGamePage && !isGamesListPage && !isContributorGamesPage && !isGameSearchPage && !isCircuitsListPage && !isMakesByCountryPage && !isMakesListPage && !isNewPage && !isMakePage && !isMakeModelPage && !isUnknownPage) return;
 
         if (isGamePage) {
             const tabList = Array.from(document.querySelectorAll('ul')).find(list => {
@@ -4973,10 +4975,13 @@
                 }
             });
         }
-        if (isGamesListPage || isContributorGamesPage || isCircuitsListPage || isMakesByCountryPage || isMakesListPage || isNewPage) {
+        if (isGamesListPage || isContributorGamesPage || isGameSearchPage || isCircuitsListPage || isMakesByCountryPage || isMakesListPage || isNewPage) {
             document.querySelectorAll('.row').forEach(row => {
                 const platformColumns = Array.from(row.children).filter(column =>
-                    column.matches('[class*="col-"]') && column.querySelector('a img')
+                    column.matches('[class*="col-"]') && (
+                        column.querySelector('a img') ||
+                        ((isContributorGamesPage || isGameSearchPage) && column.querySelector('a[href*="game.php?id="]'))
+                    )
                 );
                 if (platformColumns.length < 2) return;
                 row.setAttribute('data-igcd-mobile-platform-grid', '');

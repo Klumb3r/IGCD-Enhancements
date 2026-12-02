@@ -1,14 +1,16 @@
 // ==UserScript==
 // @name         IGCD Enhancements
-// @version      3.1
+// @version      4.0
 // @updateURL    https://raw.githubusercontent.com/Klumb3r/IGCD-Enhancements/main/IGCD-Enhancements.user.js
 // @downloadURL  https://raw.githubusercontent.com/Klumb3r/IGCD-Enhancements/main/IGCD-Enhancements.user.js
 // @author       Klumb3r
 // @description  Shows logo, several links are now clickable, and adds external links to game pages
-// @match        *://*.igcd.net/vehicle.php?id=*
-// @match        *://*.igcd.net/game.php?id=*
-// @match        *://*.igcd.net/yourcomments.php*
+// @match        *://*.igcd.net/*
+// @connect      raw.githubusercontent.com
 // @grant        GM_xmlhttpRequest
+// @grant        GM_getValue
+// @grant        GM_setValue
+// @grant        GM_registerMenuCommand
 // ==/UserScript==
 
 (function() {
@@ -375,7 +377,6 @@
         "IDF": 373,
         "Curtiss-Wright": 374,
         "Venturi": 375,
-        "Nintendo": 376,
         "SSC": 377,
         "New Flyer": 378,
         "Piper": 380,
@@ -3803,6 +3804,10 @@
         "Bergeron Machine Shop": 5123,
         "Oregon Shipbuilding Corporation": 5124,
         "K-1": 5126,
+        "Nintendo": 5127,
+        "Shipyard De Hoop": 5131,
+        "Custom Shrimp": 5132,
+        "Diamondback Airboats": 5149,
     };
 
     // Check if an image URL exists by making a HEAD request
@@ -3886,12 +3891,244 @@
         return {logoUrl, linkUrl, textLinkUrl, noLogo};
     };
 
+    const fictionalVehicleCacheKey = 'igcd-enhancements-fictional-vehicles-v1';
+    const fictionalVehicleCatalogUrl = 'https://raw.githubusercontent.com/Klumb3r/IGCD-Enhancements/main/IGCD-Fictional-Makes.json';
+    let fictionalVehicleDataPromise;
+
+    const parseFictionalVehicleData = (text) => {
+        const data = JSON.parse(text.replace(/^\uFEFF/, ''));
+        if (data?.schemaVersion !== 1 || !data.franchises || typeof data.franchises !== 'object' || Array.isArray(data.franchises)) {
+            throw new Error('Invalid fictional vehicle catalog');
+        }
+        for (const franchise of Object.values(data.franchises)) {
+            if (!franchise || !Array.isArray(franchise.gameIds) ||
+                !franchise.gameIds.every(id => Number.isSafeInteger(id) && id > 0) ||
+                typeof franchise.logoBaseUrl !== 'string' ||
+                !franchise.makes || typeof franchise.makes !== 'object' || Array.isArray(franchise.makes) ||
+                !franchise.vehicleIds || typeof franchise.vehicleIds !== 'object' || Array.isArray(franchise.vehicleIds)) {
+                throw new Error('Invalid fictional vehicle franchise');
+            }
+            if (new URL(franchise.logoBaseUrl).protocol !== 'https:') throw new Error('Invalid logo base URL');
+            for (const [name, make] of Object.entries(franchise.makes)) {
+                if (!name || !make || typeof make.logo !== 'string' || !make.logo ||
+                    (make.displayName !== undefined && typeof make.displayName !== 'string') ||
+                    ['aliases', 'matchNames', 'classes'].some(key => make[key] !== undefined &&
+                        (!Array.isArray(make[key]) || !make[key].every(value => typeof value === 'string' && value)))) {
+                    throw new Error('Invalid fictional make');
+                }
+                if (new URL(make.logo, franchise.logoBaseUrl).protocol !== 'https:') throw new Error('Invalid logo URL');
+            }
+            for (const [name, ids] of Object.entries(franchise.vehicleIds)) {
+                if (!Object.prototype.hasOwnProperty.call(franchise.makes, name) || !Array.isArray(ids) ||
+                    !ids.every(id => Number.isSafeInteger(id) && id > 0)) {
+                    throw new Error('Invalid manual vehicle IDs');
+                }
+            }
+        }
+        return data;
+    };
+
+    const readCachedFictionalVehicleData = () => {
+        try {
+            return parseFictionalVehicleData(GM_getValue(fictionalVehicleCacheKey, ''));
+        } catch (_) {
+            return null;
+        }
+    };
+
+    const refreshFictionalVehicleData = () => new Promise((resolve, reject) => {
+        GM_xmlhttpRequest({
+            method: 'GET',
+            url: fictionalVehicleCatalogUrl,
+            headers: { 'Cache-Control': 'no-cache' },
+            onload: async response => {
+                try {
+                    if (response.status < 200 || response.status >= 300) throw new Error('Catalog download failed');
+                    const data = parseFictionalVehicleData(response.responseText);
+                    await GM_setValue(fictionalVehicleCacheKey, response.responseText);
+                    resolve(data);
+                } catch (error) {
+                    reject(error);
+                }
+            },
+            onerror: () => reject(new Error('Catalog download failed')),
+            ontimeout: () => reject(new Error('Catalog download timed out'))
+        });
+    });
+
+    const loadFictionalVehicleData = () => {
+        if (fictionalVehicleDataPromise) return fictionalVehicleDataPromise;
+        const cachedData = readCachedFictionalVehicleData();
+        // Use a valid cache immediately, then refresh it in the background.
+        // On first use, wait for GitHub so no manual JSON import is needed.
+        fictionalVehicleDataPromise = cachedData
+            ? Promise.resolve(cachedData)
+            : refreshFictionalVehicleData().catch(() => null);
+        if (cachedData) refreshFictionalVehicleData().catch(() => {});
+        return fictionalVehicleDataPromise;
+    };
+
+    const registerFictionalVehicleImport = () => {
+        GM_registerMenuCommand('Refresh fictional makes from GitHub', async () => {
+            try {
+                await refreshFictionalVehicleData();
+                window.location.reload();
+            } catch (_) {
+                window.alert('Could not download the fictional makes catalog from GitHub.');
+            }
+        });
+    };
+    const getFictionalVehicleFranchise = (data) => {
+        if (!/\/vehicle\.php$/.test(window.location.pathname)) return null;
+        const franchises = Object.values(data?.franchises || {});
+        const vehicleId = Number(new URL(window.location.href).searchParams.get('id'));
+        // Catalogs without game IDs apply only to explicitly listed vehicles,
+        // including crossovers inside games already covered by another franchise.
+        const specialMatches = franchises.filter(franchise => franchise.gameIds.length === 0 &&
+            Object.values(franchise.vehicleIds).some(ids => ids.includes(vehicleId)));
+        if (specialMatches.length) return specialMatches.length === 1 ? specialMatches[0] : null;
+        // Use the vehicle's game cover, not links inside comments or other cards.
+        const cover = document.querySelector('a[href*="game.php?"] img[src*="covers/"]');
+        const gameLink = cover?.closest('a');
+        if (!gameLink) {
+            // A globally unique manual vehicle ID still identifies its franchise
+            // when the page's game cover is absent or uses a different layout.
+            const matches = franchises.filter(franchise =>
+                Object.values(franchise.vehicleIds).some(ids => ids.includes(vehicleId)));
+            return matches.length === 1 ? matches[0] : null;
+        }
+        const gameUrl = new URL(gameLink.getAttribute('href'), window.location.href);
+        if (gameUrl.origin !== window.location.origin || !/\/game\.php$/.test(gameUrl.pathname)) return null;
+        const gameId = Number(gameUrl.searchParams.get('id'));
+        return franchises.find(franchise => franchise.gameIds.includes(gameId)) || null;
+    };
+
+    const readVehicleField = (labels) => {
+        const label = findBoldUiLabel(labels);
+        let text = '';
+        if (label) {
+            // Handles plain text and words already converted to clickable links.
+            for (let node = label.nextSibling; node; node = node.nextSibling) {
+                if (node.nodeName === 'BR' || node.nodeName === 'B') break;
+                text += node.textContent;
+            }
+        }
+        return text.replace(/\s+/g, ' ').trim();
+    };
+
+    const findFictionalMake = (data) => {
+        const franchise = getFictionalVehicleFranchise(data);
+        if (!franchise) return null;
+        // Explicit vehicle assignments override ambiguous Surname/model names.
+        const vehicleId = Number(new URL(window.location.href).searchParams.get('id'));
+        const manual = Object.entries(franchise.vehicleIds).find(([, ids]) => ids.includes(vehicleId));
+        if (manual) {
+            const make = franchise.makes[manual[0]];
+            return { name: manual[0], ...make, logo: new URL(make.logo, franchise.logoBaseUrl).href };
+        }
+        if (franchise.gameIds.length === 0) return null;
+        const surname = readVehicleField(['Surname:', 'Surnom:']);
+        const vehicleClass = normalizeUiLabel(readVehicleField(['Class:', 'Classe:']));
+        let bestMatch = null;
+        for (const [name, make] of Object.entries(franchise.makes)) {
+            if (make.classes && !make.classes.some(value => normalizeUiLabel(value) === vehicleClass)) continue;
+            for (const alias of (make.matchNames || [name, ...(make.aliases || [])])) {
+                const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                const match = new RegExp('(^|[^\\p{L}\\p{N}])(' + escaped + ')(?=$|[^\\p{L}\\p{N}])', 'iu').exec(surname);
+                if (!match) continue;
+                const index = match.index + match[1].length;
+                // First brand wins: Albany Emperor must not select Emperor.
+                // At the same position, prefer the full, longer brand name.
+                if (!bestMatch || index < bestMatch.index ||
+                    (index === bestMatch.index && alias.length > bestMatch.length)) {
+                    bestMatch = { name, ...make, index, length: alias.length };
+                }
+            }
+        }
+        // Resolve each filename against its franchise folder.
+        return bestMatch ? { ...bestMatch, logo: new URL(bestMatch.logo, franchise.logoBaseUrl).href } : null;
+    };
+
+    const appendFictionalMakeLogo = async (container) => {
+        const data = await loadFictionalVehicleData();
+        if (!data || !container.isConnected) return;
+        const make = findFictionalMake(data);
+        if (!make) return;
+        container.setAttribute('data-igcd-has-fictional-logo', '');
+        const logo = document.createElement('img');
+        logo.setAttribute('data-igcd-fictional-logo', '');
+        logo.alt = make.displayName || make.name;
+        logo.title = make.displayName || make.name;
+        logo.referrerPolicy = 'no-referrer';
+        Object.assign(logo.style, {
+            width: '120px',
+            height: '80px',
+            objectFit: 'contain',
+            flexShrink: '0',
+            marginLeft: 'auto',
+            marginRight: '30px',
+            visibility: 'hidden'
+        });
+        logo.onload = () => { logo.style.visibility = 'visible'; };
+        logo.onerror = () => { logo.remove(); };
+        logo.src = make.logo;
+        container.appendChild(logo);
+        if (window.matchMedia('(max-width: 600px)').matches) {
+            const heading = container.closest('h5');
+            const headingBox = heading?.parentElement;
+            if (headingBox) headingBox.style.setProperty('padding-top', '4px', 'important');
+
+            container.style.setProperty('display', 'grid', 'important');
+            container.style.setProperty('grid-template-columns', '110px 110px', 'important');
+            container.style.setProperty('justify-content', 'center', 'important');
+            container.style.setProperty('align-items', 'center', 'important');
+            container.style.setProperty('column-gap', '12px', 'important');
+            container.style.setProperty('row-gap', '0', 'important');
+            container.style.setProperty('padding', '0 6px 8px', 'important');
+
+            const makeLogoLink = container.querySelector('[data-igcd-make-logo]');
+            if (makeLogoLink) {
+                Object.assign(makeLogoLink.style, { gridColumn: '1', gridRow: '1' });
+                makeLogoLink.style.setProperty('width', '110px', 'important');
+                makeLogoLink.style.setProperty('height', '82px', 'important');
+                makeLogoLink.style.setProperty('margin', '0', 'important');
+                const makeLogoImage = makeLogoLink.querySelector('img');
+                if (makeLogoImage) {
+                    makeLogoImage.style.setProperty('width', '100%', 'important');
+                    makeLogoImage.style.setProperty('height', '100%', 'important');
+                    makeLogoImage.style.setProperty('padding', '0', 'important');
+                    makeLogoImage.style.setProperty('object-fit', 'contain', 'important');
+                }
+            }
+
+            logo.style.setProperty('grid-column', '2', 'important');
+            logo.style.setProperty('grid-row', '1', 'important');
+            logo.style.setProperty('width', '110px', 'important');
+            logo.style.setProperty('height', '82px', 'important');
+            logo.style.setProperty('min-width', '110px', 'important');
+            logo.style.setProperty('margin', '0', 'important');
+            logo.style.setProperty('padding', '0', 'important');
+            logo.style.setProperty('object-fit', 'contain', 'important');
+
+            const titleText = container.querySelector('[data-igcd-vehicle-title-text]');
+            if (titleText) {
+                titleText.style.setProperty('grid-column', '1 / -1', 'important');
+                titleText.style.setProperty('grid-row', '2', 'important');
+                titleText.style.setProperty('align-items', 'center', 'important');
+                titleText.style.setProperty('text-align', 'center', 'important');
+            }
+        }
+    };
+
     // Process vehicle title
     const processVehicleTitle = async () => {
         if (!window.location.href.includes('vehicle.php')) return;
 
         const targetH5 = document.querySelector('h5');
         if(!targetH5) return;
+        targetH5.setAttribute('data-igcd-vehicle-title-heading', '');
+        const vehicleInfoCard = targetH5.closest('.card-custom');
+        if (vehicleInfoCard) vehicleInfoCard.setAttribute('data-igcd-vehicle-info-card', '');
 
         let originalText = targetH5.textContent.replace(/\s+/g, ' ').trim().replace(/\bLand-Rover\b/g, "Land Rover");
         const yearMatch = originalText.match(/^(\d{4})\s+(.*)/);
@@ -4004,6 +4241,7 @@
 
         // Container for the logo and the title text
         const container = document.createElement('div');
+        container.setAttribute('data-igcd-vehicle-title', '');
         Object.assign(container.style, {
             display:'flex',
             alignItems:'center',
@@ -4013,6 +4251,7 @@
 
         // Container for the title text (year, make, model)
         const textContainer = document.createElement('div');
+        textContainer.setAttribute('data-igcd-vehicle-title-text', '');
         Object.assign(textContainer.style, {
             display:'flex',
             flexDirection:'column',
@@ -4052,6 +4291,7 @@
             if(makeLogoUrl){
                 const logoLink = document.createElement('a');
                 logoLink.href = logoHref;
+                logoLink.setAttribute('data-igcd-make-logo', '');
                 logoLink.setAttribute('aria-label', foundMake);
                 logoLink.title = foundMake;
                 Object.assign(logoLink.style, {
@@ -4082,6 +4322,7 @@
             // Found make and model
             if(foundModel){
                 const modelDiv = document.createElement('div');
+                modelDiv.setAttribute('data-igcd-vehicle-model', '');
                 let accumulated = '';
                 foundModel.split(' ').forEach((word,index)=>{
                     const linkText = accumulated ? `${accumulated} ${word}`.trim() : word;
@@ -4097,6 +4338,7 @@
         } else {
             // No logo: word by word clickable
             const modelDiv = document.createElement('div');
+            modelDiv.setAttribute('data-igcd-vehicle-model', '');
             let accumulated = '';
             makeAndModel.split(' ').forEach((word,index)=>{
                 const linkText = accumulated ? `${accumulated} ${word}`.trim() : word;
@@ -4110,7 +4352,84 @@
             textContainer.appendChild(modelDiv);
         }
 
+        if (!document.getElementById('igcd-mobile-vehicle-title-style')) {
+            const style = document.createElement('style');
+            style.id = 'igcd-mobile-vehicle-title-style';
+            style.textContent = `
+                @media (max-width: 600px) {
+                    [data-igcd-vehicle-info-card] {
+                        box-sizing: border-box !important;
+                        width: 100% !important;
+                        max-width: 100% !important;
+                        margin-left: 0 !important;
+                        margin-right: 0 !important;
+                    }
+                    [data-igcd-vehicle-title-heading] {
+                        margin-top: 0 !important;
+                        margin-bottom: 0 !important;
+                    }
+                    [data-igcd-vehicle-title][data-igcd-has-fictional-logo] {
+                        box-sizing: border-box !important;
+                        display: grid !important;
+                        grid-template-columns: 96px 96px !important;
+                        justify-content: center !important;
+                        align-items: center !important;
+                        column-gap: 12px !important;
+                        row-gap: 0 !important;
+                        width: 100% !important;
+                        padding: 0 6px 8px !important;
+                    }
+                    [data-igcd-vehicle-title][data-igcd-has-fictional-logo] > [data-igcd-make-logo] {
+                        grid-column: 1 !important;
+                        grid-row: 1 !important;
+                    }
+                    [data-igcd-vehicle-title][data-igcd-has-fictional-logo] > img[data-igcd-fictional-logo] {
+                        grid-column: 2 !important;
+                        grid-row: 1 !important;
+                    }
+                    [data-igcd-vehicle-title][data-igcd-has-fictional-logo] > [data-igcd-make-logo],
+                    [data-igcd-vehicle-title][data-igcd-has-fictional-logo] > img[data-igcd-fictional-logo] {
+                        box-sizing: border-box !important;
+                        width: 96px !important;
+                        height: 72px !important;
+                        min-width: 96px !important;
+                        flex: none !important;
+                        margin: 0 !important;
+                        padding: 0 !important;
+                        object-fit: contain !important;
+                        justify-self: center !important;
+                    }
+                    [data-igcd-make-logo] img {
+                        box-sizing: border-box !important;
+                        width: 100% !important;
+                        height: 100% !important;
+                        padding: 0 !important;
+                        object-fit: contain !important;
+                    }
+                    [data-igcd-vehicle-title][data-igcd-has-fictional-logo] > img[data-igcd-fictional-logo] {
+                        padding: 0 !important;
+                    }
+                    [data-igcd-vehicle-title][data-igcd-has-fictional-logo] > [data-igcd-vehicle-title-text] {
+                        grid-column: 1 / -1 !important;
+                        grid-row: 2 !important;
+                        box-sizing: border-box !important;
+                        width: 100% !important;
+                        min-width: 0 !important;
+                        align-items: center !important;
+                        text-align: center !important;
+                        overflow-wrap: anywhere !important;
+                    }
+                    [data-igcd-vehicle-model] {
+                        white-space: nowrap !important;
+                        font-size: 0.9em !important;
+                    }
+                }
+            `;
+            document.head.appendChild(style);
+        }
+
         container.appendChild(textContainer);
+        appendFictionalMakeLogo(container);
         targetH5.innerHTML='';
         targetH5.appendChild(container);
     };
@@ -4494,22 +4813,524 @@
         dlcBadge.insertAdjacentElement('afterend', dlcContainer);
     };
 
-    // Keep comment columns proportional and prevent long content from widening the page
+    // Fit game-page tabs and the repeated vehicle cards to mobile screens.
+    const fixGamePageMobileLayout = () => {
+        const isGamePage = window.location.pathname.includes('game.php');
+        const isGamesListPage = window.location.pathname.includes('games.php');
+        const isContributorGamesPage = window.location.pathname.includes('gameslist.php');
+        const isCircuitsListPage = /\/circuits(?:l)?\.php$/.test(window.location.pathname);
+        const isMakesByCountryPage = window.location.pathname.includes('marquespays.php');
+        const isMakesListPage = window.location.pathname.includes('marques.php');
+        const isNewPage = window.location.pathname.includes('new.php');
+        const isMakePage = window.location.pathname.includes('marque.php');
+        const isMakeModelPage = window.location.pathname.includes('marque2.php');
+        const isUnknownPage = window.location.pathname.includes('unknown.php');
+        if (!isGamePage && !isGamesListPage && !isContributorGamesPage && !isCircuitsListPage && !isMakesByCountryPage && !isMakesListPage && !isNewPage && !isMakePage && !isMakeModelPage && !isUnknownPage) return;
+
+        if (isGamePage) {
+            const tabList = Array.from(document.querySelectorAll('ul')).find(list => {
+                const controls = Array.from(list.querySelectorAll('a, button, [role="tab"]'))
+                    .filter(control => control.closest('ul') === list);
+                const labels = new Set(controls.map(control => normalizeUiLabel(control.textContent)));
+                return ['vehicles', 'tracks/places', 'comments'].every(label => labels.has(label));
+            });
+            if (tabList) {
+                const tabControls = Array.from(tabList.querySelectorAll('a, button, [role="tab"]'))
+                    .filter(control => control.closest('ul') === tabList);
+                const uniqueTabs = [...new Set(tabControls
+                    .filter(control => ['vehicles', 'tracks/places', 'comments'].includes(normalizeUiLabel(control.textContent)))
+                    .map(control => control.closest('li') || control))];
+                const mobileTracksControl = tabControls.find(control => normalizeUiLabel(control.textContent) === 'tracks/places');
+                tabList.setAttribute('data-igcd-mobile-tabs', '');
+                uniqueTabs.forEach(item => item.setAttribute('data-igcd-mobile-tab', ''));
+                if (mobileTracksControl && window.matchMedia('(max-width: 600px)').matches) {
+                    const walker = document.createTreeWalker(mobileTracksControl, NodeFilter.SHOW_TEXT);
+                    while (walker.nextNode()) {
+                        walker.currentNode.textContent = walker.currentNode.textContent.replace(/tracks\s*\/\s*places/i, 'Tracks');
+                    }
+                }
+            }
+        }
+
+        // Find the lowest parent whose direct children are individual vehicle cards.
+        const vehicleLinks = isUnknownPage
+            ? []
+            : isMakePage
+            ? Array.from(document.querySelectorAll('a[href*="vehicle.php?id="]'))
+            : Array.from(document.querySelectorAll('a[href*="vehicle.php?id="] img'))
+                .map(image => image.closest('a[href*="vehicle.php?id="]')).filter(Boolean);
+        const linksWithin = element => isMakePage
+            ? Array.from(element.querySelectorAll('a[href*="vehicle.php?id="]'))
+            : Array.from(element.querySelectorAll('a[href*="vehicle.php?id="] img'))
+                .map(image => image.closest('a[href*="vehicle.php?id="]')).filter(Boolean);
+        const candidateParents = new Set();
+        vehicleLinks.forEach(link => {
+            for (let node = link.parentElement; node && node !== document.body; node = node.parentElement) {
+                candidateParents.add(node);
+            }
+        });
+        let cardGrid = null;
+        let cardItems = [];
+        candidateParents.forEach(parent => {
+            const children = Array.from(parent.children).filter(child => linksWithin(child).length > 0);
+            const idsPerChild = children.map(child => {
+                const ids = new Set();
+                linksWithin(child).forEach(link => {
+                    try { ids.add(new URL(link.href, window.location.href).searchParams.get('id')); } catch (_) {}
+                });
+                return ids;
+            });
+            const items = children.filter((_, index) => idsPerChild[index].size === 1);
+            const distinctIds = new Set(items.flatMap(item => {
+                const ids = [];
+                linksWithin(item).forEach(link => {
+                    try { ids.push(new URL(link.href, window.location.href).searchParams.get('id')); } catch (_) {}
+                });
+                return ids;
+            }));
+            if (items.length >= 2 && distinctIds.size >= 2 && items.length > cardItems.length) {
+                cardGrid = parent;
+                cardItems = items;
+            }
+        });
+        if (isMakePage) {
+            // Make pages group listings in Bootstrap rows; use each row's vehicle columns directly.
+            let bestMakeRow = null;
+            let bestMakeItems = [];
+            document.querySelectorAll('.row').forEach(row => {
+                const items = Array.from(row.children).filter(child =>
+                    child.querySelector('a[href*="vehicle.php?id="]')
+                );
+                const ids = new Set();
+                items.forEach(item => item.querySelectorAll('a[href*="vehicle.php?id="]').forEach(link => {
+                    try { ids.add(new URL(link.href, window.location.href).searchParams.get('id')); } catch (_) {}
+                }));
+                if (items.length >= 2 && ids.size >= 2 && items.length > bestMakeItems.length) {
+                    bestMakeRow = row;
+                    bestMakeItems = items;
+                }
+            });
+            if (bestMakeRow) {
+                cardGrid = bestMakeRow;
+                cardItems = bestMakeItems;
+            }
+        }
+        if (cardGrid) {
+            cardGrid.setAttribute('data-igcd-mobile-vehicle-grid', '');
+            cardItems.forEach(item => item.setAttribute('data-igcd-mobile-vehicle-card', ''));
+        }
+
+        if (isMakeModelPage) {
+            // Model pages list vehicles in Bootstrap columns; tag those cards directly.
+            let bestModelRow = null;
+            let bestModelItems = [];
+            document.querySelectorAll('.row').forEach(row => {
+                const items = Array.from(row.children).filter(column =>
+                    column.matches('[class*="col-"]') &&
+                    column.querySelector('.card-custom2 a[href*="vehicle.php?id="]')
+                );
+                if (items.length > bestModelItems.length) {
+                    bestModelRow = row;
+                    bestModelItems = items;
+                }
+            });
+            if (bestModelRow && bestModelItems.length >= 2) {
+                bestModelRow.setAttribute('data-igcd-mobile-vehicle-grid', '');
+                bestModelItems.forEach(item => item.setAttribute('data-igcd-mobile-vehicle-card', ''));
+            }
+        }
+
+        if (isMakePage) {
+            document.querySelectorAll('.row').forEach(row => {
+                const modelColumns = Array.from(row.children).filter(column =>
+                    column.matches('[class*="col-"]') && column.querySelector('.card-custom2 a[href*="marque2.php"]')
+                );
+                if (modelColumns.length < 2) return;
+                row.setAttribute('data-igcd-mobile-make-grid', '');
+                modelColumns.forEach(column => column.setAttribute('data-igcd-mobile-make-card', ''));
+            });
+        }
+        if (isUnknownPage) {
+            document.querySelectorAll('.row').forEach(row => {
+                const unknownColumns = Array.from(row.children).filter(column =>
+                    column.matches('[class*="col-"]') && column.querySelector('.card-custom2')
+                );
+                if (unknownColumns.length < 2) return;
+                row.setAttribute('data-igcd-mobile-unknown-grid', '');
+                unknownColumns.forEach(column => column.setAttribute('data-igcd-mobile-unknown-card', ''));
+                if (window.matchMedia('(max-width: 600px)').matches) {
+                    row.style.setProperty('display', 'grid', 'important');
+                    row.style.setProperty('grid-template-columns', 'repeat(2, minmax(0, 1fr))', 'important');
+                    row.style.setProperty('column-gap', '8px', 'important');
+                    unknownColumns.forEach(column => {
+                        column.style.setProperty('flex', 'none', 'important');
+                        column.style.setProperty('width', '100%', 'important');
+                        column.style.setProperty('max-width', '100%', 'important');
+                        column.style.setProperty('box-sizing', 'border-box', 'important');
+                        column.style.setProperty('padding-left', '0', 'important');
+                        column.style.setProperty('padding-right', '0', 'important');
+                    });
+                }
+            });
+        }
+        if (isGamesListPage || isContributorGamesPage || isCircuitsListPage || isMakesByCountryPage || isMakesListPage || isNewPage) {
+            document.querySelectorAll('.row').forEach(row => {
+                const platformColumns = Array.from(row.children).filter(column =>
+                    column.matches('[class*="col-"]') && column.querySelector('a img')
+                );
+                if (platformColumns.length < 2) return;
+                row.setAttribute('data-igcd-mobile-platform-grid', '');
+                platformColumns.forEach(column => {
+                    column.setAttribute('data-igcd-mobile-platform-card', '');
+                    if (isMakesListPage) column.setAttribute('data-igcd-mobile-make-list-card', '');
+                });
+            });
+        }
+
+        if (!document.getElementById('igcd-game-mobile-layout-style')) {
+            const style = document.createElement('style');
+            style.id = 'igcd-game-mobile-layout-style';
+            style.textContent = `
+                @media (max-width: 600px) {
+                    [data-igcd-mobile-tabs] {
+                        display: flex !important;
+                        flex-flow: row nowrap !important;
+                        width: 100% !important;
+                    }
+                    [data-igcd-mobile-tab] {
+                        box-sizing: border-box !important;
+                        flex: 1 1 0 !important;
+                        width: 33.333% !important;
+                        min-width: 0 !important;
+                        margin: 0 !important;
+                    }
+                    [data-igcd-mobile-tab] > a,
+                    [data-igcd-mobile-tab] > button,
+                    [data-igcd-mobile-tab][role="tab"] {
+                        box-sizing: border-box !important;
+                        display: flex !important;
+                        justify-content: center !important;
+                        width: 100% !important;
+                        min-width: 0 !important;
+                        padding-left: 2px !important;
+                        padding-right: 2px !important;
+                        white-space: nowrap !important;
+                        font-size: clamp(10px, 3.2vw, 14px) !important;
+                    }
+                    [data-igcd-mobile-vehicle-grid] {
+                        display: grid !important;
+                        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                        gap: 4px !important;
+                        width: 100% !important;
+                    }
+                    [data-igcd-mobile-vehicle-card] {
+                        box-sizing: border-box !important;
+                        width: 100% !important;
+                        min-width: 0 !important;
+                        max-width: 100% !important;
+                        margin: 0 !important;
+                        padding-left: 2px !important;
+                        padding-right: 2px !important;
+                        flex: none !important;
+                    }
+                    [data-igcd-mobile-vehicle-card] img {
+                        box-sizing: border-box !important;
+                        max-width: 100% !important;
+                        height: auto !important;
+                    }
+                    [data-igcd-mobile-make-grid] {
+                        display: flex !important;
+                        flex-flow: row wrap !important;
+                        width: 100% !important;
+                    }
+                    [data-igcd-mobile-make-card] {
+                        box-sizing: border-box !important;
+                        flex: 0 0 50% !important;
+                        width: 50% !important;
+                        max-width: 50% !important;
+                        padding-left: 4px !important;
+                        padding-right: 4px !important;
+                    }
+                    [data-igcd-mobile-make-card] .card-custom2 {
+                        width: 100% !important;
+                        max-width: 100% !important;
+                    }
+                    [data-igcd-mobile-make-card] .card-custom2 img {
+                        max-width: 100% !important;
+                        height: auto !important;
+                    }
+                    [data-igcd-mobile-unknown-grid] {
+                        display: grid !important;
+                        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                        column-gap: 8px !important;
+                        width: 100% !important;
+                    }
+                    [data-igcd-mobile-unknown-card] {
+                        box-sizing: border-box !important;
+                        flex: none !important;
+                        width: 100% !important;
+                        max-width: 100% !important;
+                        padding-left: 0 !important;
+                        padding-right: 0 !important;
+                    }
+                    [data-igcd-mobile-unknown-card] .card-custom2 {
+                        width: 100% !important;
+                        max-width: 100% !important;
+                    }
+                    [data-igcd-mobile-platform-grid] {
+                        display: grid !important;
+                        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                        gap: 8px !important;
+                        width: 100% !important;
+                    }
+                    [data-igcd-mobile-platform-grid] > :not([data-igcd-mobile-platform-card]) {
+                        grid-column: 1 / -1 !important;
+                    }
+                    [data-igcd-mobile-platform-card] {
+                        box-sizing: border-box !important;
+                        width: 100% !important;
+                        max-width: 100% !important;
+                        min-width: 0 !important;
+                        margin: 0 !important;
+                        padding-left: 4px !important;
+                        padding-right: 4px !important;
+                        flex: none !important;
+                    }
+                    [data-igcd-mobile-platform-card] img {
+                        box-sizing: border-box !important;
+                        max-width: 100% !important;
+                        height: auto !important;
+                    }
+                    [data-igcd-mobile-make-list-card] img {
+                        display: block !important;
+                        width: auto !important;
+                        height: auto !important;
+                        max-width: 80px !important;
+                        max-height: 60px !important;
+                        object-fit: contain !important;
+                        margin: 0 auto !important;
+                    }
+                    [data-igcd-mobile-make-list-card] .card,
+                    [data-igcd-mobile-make-list-card] .card-custom2 {
+                        height: auto !important;
+                        min-height: 0 !important;
+                        overflow: visible !important;
+                    }
+                }
+            `;
+            document.head.appendChild(style);
+        }
+    };
+
+    // Keep comment columns proportional and stack the message below its metadata on mobile.
     const fixCommentsTableLayout = () => {
         const pagePath = window.location.pathname;
-        if (!pagePath.includes('vehicle.php') && !pagePath.includes('yourcomments.php')) return;
+        const isYourCommentsPage = pagePath.includes('yourcomments.php');
+        const isGameCommentsPage = pagePath.includes('game.php') &&
+            new URLSearchParams(window.location.search).get('type') === 'commentaires';
+        if (!pagePath.includes('vehicle.php') && !isYourCommentsPage && !isGameCommentsPage) return;
 
         const commentsTable = Array.from(document.querySelectorAll('table')).find(table => {
             const headers = table.rows[0]?.cells;
             return headers?.length >= 2 &&
                 Array.from(headers).some(cell => uiLabelEquals(cell.textContent, ['Message'])) &&
-                (Array.from(headers).some(cell => uiLabelEquals(cell.textContent, ['Author', 'Auteur'])) ||
+                (isGameCommentsPage ||
+                 Array.from(headers).some(cell => uiLabelEquals(cell.textContent, ['Author', 'Auteur'])) ||
                  Array.from(headers).some(cell => uiLabelEquals(cell.textContent, ['Related page', 'Page liée'])));
         });
         if (!commentsTable) return;
 
-        const headerCount = commentsTable.rows[0].cells.length;
+        const headerRow = commentsTable.rows[0];
+        if (isYourCommentsPage) {
+            commentsTable.closest('.card-custom')?.setAttribute('data-igcd-comments-page-card', '');
+            commentsTable.closest('[class*="col-"]')?.setAttribute('data-igcd-comments-page-column', '');
+            commentsTable.closest('.container')?.setAttribute('data-igcd-comments-page-container', '');
+        }
+        const headerCount = headerRow.cells.length;
+        const messageIndex = Array.from(headerRow.cells).findIndex(cell => uiLabelEquals(cell.textContent, ['Message']));
         const columnWidths = headerCount === 3 ? ['10%', '10%', '80%'] : ['15%', '85%'];
+
+        commentsTable.setAttribute('data-igcd-comments-table', '');
+        if (isGameCommentsPage) commentsTable.setAttribute('data-igcd-game-comments', '');
+        if (headerCount === 3) commentsTable.setAttribute('data-igcd-comments-three-columns', '');
+        if (headerCount === 2) commentsTable.setAttribute('data-igcd-comments-two-columns', '');
+        headerRow.setAttribute('data-igcd-comments-header', '');
+        Array.from(commentsTable.rows).slice(1).forEach(row => {
+            row.setAttribute('data-igcd-comments-row', '');
+            if (row.cells[messageIndex]) {
+                row.cells[messageIndex].setAttribute('data-igcd-message-label', headerRow.cells[messageIndex].textContent.trim());
+            }
+        });
+
+        if (!document.getElementById('igcd-comments-mobile-layout')) {
+            const style = document.createElement('style');
+            style.id = 'igcd-comments-mobile-layout';
+            style.textContent = `
+                @media (max-width: 600px) {
+                    [data-igcd-comments-page-container] {
+                        box-sizing: border-box !important;
+                        width: 100% !important;
+                        max-width: 100% !important;
+                        padding-left: 6px !important;
+                        padding-right: 6px !important;
+                    }
+                    [data-igcd-comments-page-column],
+                    [data-igcd-comments-page-card] {
+                        box-sizing: border-box !important;
+                        width: 100% !important;
+                        max-width: 100% !important;
+                        margin-left: 0 !important;
+                        margin-right: 0 !important;
+                    }
+                    table[data-igcd-comments-table] {
+                        display: block !important;
+                        width: 100% !important;
+                        max-width: 100% !important;
+                        table-layout: auto !important;
+                    }
+                    table[data-igcd-comments-table] tbody {
+                        display: block !important;
+                        width: 100% !important;
+                    }
+                    table[data-igcd-comments-table] tr[data-igcd-comments-header] {
+                        display: none !important;
+                    }
+                    table[data-igcd-comments-three-columns] tr[data-igcd-comments-row] {
+                        display: grid !important;
+                        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+                        grid-auto-rows: max-content !important;
+                        align-items: start !important;
+                        align-content: start !important;
+                        width: 100% !important;
+                        margin: 0 0 12px !important;
+                        border: 1px solid rgba(255, 255, 255, 0.22) !important;
+                        border-radius: 5px !important;
+                        overflow: hidden !important;
+                    }
+                    table[data-igcd-comments-three-columns] tr[data-igcd-comments-row] > td {
+                        display: block !important;
+                        box-sizing: border-box;
+                        width: auto !important;
+                        min-width: 0 !important;
+                        max-width: none !important;
+                        height: auto !important;
+                        border: 0 !important;
+                    }
+                    table[data-igcd-comments-three-columns] tr[data-igcd-comments-row] > td:nth-child(-n+2) {
+                        align-self: start !important;
+                        min-height: 0 !important;
+                    }
+                    table[data-igcd-comments-three-columns] tr[data-igcd-comments-row] {
+                        box-shadow: none !important;
+                    }
+                    table[data-igcd-comments-three-columns] tr[data-igcd-comments-row] > td {
+                        background-color: inherit !important;
+                        background-image: none !important;
+                        box-shadow: none !important;
+                    }
+                    table[data-igcd-comments-three-columns] tr[data-igcd-comments-row] > td:first-child * {
+                        background-color: transparent !important;
+                        box-shadow: none !important;
+                        border-color: transparent !important;
+                    }
+                    table[data-igcd-comments-three-columns] tr[data-igcd-comments-row] > td:nth-child(2) > .card.card-custom2 {
+                        background: transparent !important;
+                        border: 0 !important;
+                        box-shadow: none !important;
+                        padding: 0 !important;
+                    }
+                    table[data-igcd-comments-three-columns] tr[data-igcd-comments-row] > td:nth-child(-n+2) div,
+                    table[data-igcd-comments-three-columns] tr[data-igcd-comments-row] > td:nth-child(-n+2) .h-100,
+                    table[data-igcd-comments-three-columns] tr[data-igcd-comments-row] > td:nth-child(-n+2) .card,
+                    table[data-igcd-comments-three-columns] tr[data-igcd-comments-row] > td:nth-child(-n+2) .card-custom {
+                        height: auto !important;
+                        min-height: 0 !important;
+                    }
+                    table[data-igcd-comments-three-columns] tr[data-igcd-comments-row] > td:nth-child(3) {
+                        grid-column: 1 / -1;
+                        width: 100% !important;
+                    }
+                    table[data-igcd-comments-three-columns] td[data-igcd-message-label]::before {
+                        content: attr(data-igcd-message-label);
+                        display: block;
+                        padding: 8px 10px;
+                        margin-bottom: 8px;
+                        font-weight: bold;
+                        border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+                    }
+                    table[data-igcd-comments-two-columns] tr[data-igcd-comments-row] {
+                        display: grid !important;
+                        grid-template-columns: minmax(0, 1fr) !important;
+                        grid-auto-rows: max-content !important;
+                        align-items: start !important;
+                        align-content: start !important;
+                        width: 100% !important;
+                        margin: 0 0 12px !important;
+                        border: 1px solid rgba(255, 255, 255, 0.22) !important;
+                        border-radius: 5px !important;
+                        overflow: hidden !important;
+                    }
+                    table[data-igcd-comments-two-columns] tr[data-igcd-comments-row] > td {
+                        display: block !important;
+                        grid-column: 1 / -1 !important;
+                        box-sizing: border-box !important;
+                        width: 100% !important;
+                        max-width: 100% !important;
+                        height: auto !important;
+                        border: 0 !important;
+                        background-color: inherit !important;
+                        background-image: none !important;
+                        box-shadow: none !important;
+                    }
+                    table[data-igcd-comments-two-columns] tr[data-igcd-comments-row] > td:first-child {
+                        align-self: start !important;
+                        min-height: 0 !important;
+                    }
+                    table[data-igcd-comments-two-columns] tr[data-igcd-comments-row] > td:first-child div,
+                    table[data-igcd-comments-two-columns] tr[data-igcd-comments-row] > td:first-child .h-100,
+                    table[data-igcd-comments-two-columns] tr[data-igcd-comments-row] > td:first-child .card,
+                    table[data-igcd-comments-two-columns] tr[data-igcd-comments-row] > td:first-child .card-custom {
+                        height: auto !important;
+                        min-height: 0 !important;
+                    }
+                    table[data-igcd-comments-two-columns] td[data-igcd-message-label]::before {
+                        content: attr(data-igcd-message-label);
+                        display: block;
+                        padding: 8px 10px;
+                        margin-bottom: 8px;
+                        font-weight: bold;
+                        border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+                    }
+                    table[data-igcd-comments-two-columns] tr[data-igcd-comments-row] > td:first-child .card.card-custom2 {
+                        background: transparent !important;
+                        border: 0 !important;
+                        box-shadow: none !important;
+                        padding: 0 !important;
+                    }
+                }
+                @media (min-width: 601px) and (max-width: 1400px) {
+                    table[data-igcd-comments-three-columns] th:nth-child(1),
+                    table[data-igcd-comments-three-columns] td:nth-child(1) {
+                        box-sizing: border-box !important;
+                        width: 19% !important;
+                        max-width: 19% !important;
+                    }
+                    table[data-igcd-comments-three-columns] th:nth-child(2),
+                    table[data-igcd-comments-three-columns] td:nth-child(2) {
+                        box-sizing: border-box !important;
+                        width: 16% !important;
+                        max-width: 16% !important;
+                    }
+                    table[data-igcd-comments-three-columns] th:nth-child(3),
+                    table[data-igcd-comments-three-columns] td:nth-child(3) {
+                        box-sizing: border-box !important;
+                        width: 65% !important;
+                        max-width: 65% !important;
+                    }
+                }
+            `;
+            document.head.appendChild(style);
+        }
 
         Object.assign(commentsTable.style, {
             width: '100%',
@@ -4533,7 +5354,7 @@
                     child.style.overflowWrap = 'anywhere';
                     child.style.whiteSpace = 'normal';
                 });
-                if (uiLabelEquals(commentsTable.rows[0].cells[index]?.textContent || '', ['Message'])) {
+                if (uiLabelEquals(headerRow.cells[index]?.textContent || '', ['Message'])) {
                     cell.querySelectorAll('img').forEach(image => {
                         Object.assign(image.style, {
                             maxWidth: '100%',
@@ -4657,8 +5478,10 @@
     };
 
     // Execute all functions
+    registerFictionalVehicleImport();
     processClickableInfo();
     processGameInfo();
+    fixGamePageMobileLayout();
     addGameCoverTitle();
     processVehicleTitle().then(() => { findAndLogCountry(); });
     addExternalGameLinks();

@@ -578,6 +578,23 @@
       },
       "vehicleIds": {}
     },
+    "Static Shift Racing": {
+      "gameIds": [1000016538],
+      "logoBaseUrl": "https://raw.githubusercontent.com/Klumb3r/IGCD-Enhancements/main/logos/staticshiftracing/",
+      "makes": {
+        "Bokusa": {"logo": "Bokusa.png"},
+        "Falco": {"logo": "Falco.png"},
+        "Koruku": {"logo": "Koruku.png"},
+        "Leistung": {"logo": "Leistung.png"},
+        "Matsudoki": {"logo": "Matsudoki.png"},
+        "Rogue": {"logo": "Rogue.png"},
+        "Rosenberg": {"logo": "Rosenberg.png"},
+        "Sakurai": {"logo": "Sakurai.png"},
+        "Tokai": {"logo": "Tokai.png"},
+        "Yamauchi": {"logo": "Yamauchi.png"}
+      },
+      "vehicleIds": {}
+    },
     "The Crew": {
       "gameIds": [1000010264, 1000012694, 1000016573, 1000019040],
       "logoBaseUrl": "https://raw.githubusercontent.com/Klumb3r/IGCD-Enhancements/main/logos/thecrew/",

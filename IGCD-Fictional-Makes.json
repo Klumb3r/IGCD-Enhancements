@@ -43,6 +43,19 @@
       },
       "vehicleIds": {}
     },
+    "Bus Simulator: Ultimate": {
+      "gameIds": [1000015067],
+      "logoBaseUrl": "https://raw.githubusercontent.com/Klumb3r/IGCD-Enhancements/main/logos/bussimulatorultimate/",
+      "makes": {
+        "Irzar": {"logo": "Irzar.png"},
+        "MCI": {"logo": "MCI.png"},
+        "NAM": {"logo": "NAM.png"},
+        "Neopan": {"logo": "Neopan.png"},
+        "VLVO": {"logo": "VLVO.png"},
+        "Yuton": {"logo": "Yuton.png"}
+      },
+      "vehicleIds": {}
+    },
     "Cyberpunk 2077": {
       "gameIds": [1000013330],
       "logoBaseUrl": "https://raw.githubusercontent.com/Klumb3r/IGCD-Enhancements/main/logos/cyberpunk/",
@@ -257,7 +270,7 @@
         "Toundra": {"logo": "Toundra.png"},
         "Truffade": {"logo": "Truffade.png"},
         "Ubermacht": {"logo": "Übermacht.png", "aliases": ["Übermacht"], "displayName": "Übermacht"},
-        "Vapid": {"logo": "Vapid.png"},
+        "Vapid": {"logo": "Vapid.png", "displayName": "Vapid Motor Company"},
         "Vulcar": {"logo": "Vulcar.png"},
         "Vysser": {"logo": "Vysser.png"},
         "Weeny": {"logo": "Weeny.png"},
@@ -286,7 +299,7 @@
         "Dundreary": [48837, 59581, 8774, 255237, 12951, 12679, 11027, 16686],
         "Emperor": [12511, 9848],
         "Enus": [46193, 11551, 23815, 25144],
-        "Grotti": [125512, 204124, 12692],
+        "Grotti": [82961, 125512, 204124, 12692],
         "HVY": [71257, 134200, 59320, 59394, 238326, 286711, 59338, 59393, 252471, 59611, 59396, 134203, 24581, 13118, 12690, 13116, 12680],
         "Imponte": [11031, 12683, 12943],
         "Invetero": [10407],
@@ -295,7 +308,7 @@
         "Karin": [310007, 10409, 255229, 10165, 255232, 12950, 12521, 255235, 10241],
         "LCC": [12952, 262188, 22493, 22492],
         "LCS": [22494, 22495],
-        "Maibatsu": [46206, 286677, 286678, 4572, 9849, 11025],
+        "Maibatsu": [83007, 46206, 286677, 286678, 4572, 9849, 11025],
         "Mammoth": [284174, 284736, 12514, 11552, 255228],
         "MTL": [59426, 13123, 11030, 12509],
         "Nagasaki": [286668, 284395, 119581, 59584, 41401, 25140],
@@ -311,7 +324,7 @@
         "Vulcar": [12945, 255234],
         "Western Company": [286660, 286664, 286671, 286674, 286672, 284346, 285895],
         "Western Motorcycle Company": [56933, 13121, 262186, 25475, 12522, 22487, 16949, 22497, 22498, 22496, 22488],
-        "Willard": [8776, 12507, 12510, 12948],
+        "Willard": [1436, 8776, 12507, 12510, 12948],
         "Zirconium": [12519]
       }
     },
@@ -675,3 +688,4 @@
     }
   }
 }
+

@@ -153,7 +153,7 @@
       }
     },
     "Farming Simulator": {
-      "gameIds": [1000014269, 1000011021, 1000014276, 1000012157, 1000014278, 1000013342, 1000014306, 1000014271, 1000011023, 1000010688, 1000014266, 1000010682, 1000015512, 1000017475, 1000017754, 1000013993],
+      "gameIds": [1000011101, 1000014269, 1000011021, 1000014276, 1000012157, 1000014278, 1000013342, 1000014306, 1000014271, 1000011023, 1000010688, 1000014266, 1000010682, 1000015512, 1000017475, 1000017754, 1000013993],
       "logoBaseUrl": "https://raw.githubusercontent.com/Klumb3r/IGCD-Enhancements/main/logos/farmingsimulator/",
       "makes": {
         "Lizard": {"logo": "Lizard.png"}
@@ -577,6 +577,18 @@
         "Ryback": {"logo": "Ryback.png"}
       },
       "vehicleIds": {}
+    },
+    "The Crew": {
+      "gameIds": [1000010264, 1000012694, 1000016573, 1000019040],
+      "logoBaseUrl": "https://raw.githubusercontent.com/Klumb3r/IGCD-Enhancements/main/logos/thecrew/",
+      "makes": {
+        "Creators": {"logo": "Creators.png"},
+        "Fender": {"logo": "Fender.png"},
+        "Proto": {"logo": "Proto.png"}
+      },
+      "vehicleIds": {
+        "Creators": [265992, 345527, 337372, 363038, 230837, 341959, 361721, 299925, 244975, 346373, 258900, 360225]
+      }
     },
     "Watch Dogs": {
       "gameIds": [1000009212, 1000011980, 1000014000, 1000011790, 1000011676, 1000013981],

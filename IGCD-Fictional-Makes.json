@@ -584,6 +584,7 @@
       "makes": {
         "Creators": {"logo": "Creators.png"},
         "Fender": {"logo": "Fender.png"},
+        "Ivory-Tower": {"logo": "Ivory-Tower.png"},
         "Proto": {"logo": "Proto.png"}
       },
       "vehicleIds": {

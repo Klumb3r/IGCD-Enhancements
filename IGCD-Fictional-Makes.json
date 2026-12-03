@@ -620,6 +620,7 @@
         "Peyron": {"logo": "Peyron.png"},
         "Skell": {"logo": "Skell.png", "displayName": "Skell Technology"},
         "Sumitzu": {"logo": "Sumitzu.png", "displayName": "Sumitzu Auto"},
+        "Talos": {"logo": "Talos.png"},
         "Targ": {"logo": "Targ.png", "displayName": "Targ Motors"}
       },
       "vehicleIds": {

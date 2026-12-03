@@ -152,6 +152,14 @@
         "Zugspitz": [145990, 145991]
       }
     },
+    "Farming Simulator": {
+      "gameIds": [1000014269, 1000011021, 1000014276, 1000012157, 1000014278, 1000013342, 1000014306, 1000014271, 1000011023, 1000010688, 1000014266, 1000010682, 1000015512, 1000017475, 1000017754, 1000013993],
+      "logoBaseUrl": "https://raw.githubusercontent.com/Klumb3r/IGCD-Enhancements/main/logos/farmingsimulator/",
+      "makes": {
+        "Lizard": {"logo": "Lizard.png"}
+      },
+      "vehicleIds": {}
+    },
     "Gran Turismo": {
       "gameIds": [190428, 19842076, 245138, 1000009108, 274533, 317600, 10000246, 10000134, 10000156, 1000010217, 1000014865, 475287, 10000033, 1000011667, 1000017782],
       "logoBaseUrl": "https://raw.githubusercontent.com/Klumb3r/IGCD-Enhancements/main/logos/granturismo/",

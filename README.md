@@ -2,7 +2,7 @@
 
 A [Tampermonkey](https://www.tampermonkey.net/) userscript that adds vehicle make logos, clickable information, and external search links to [IGCD](https://igcd.net/), the Internet Game Cars Database.
 
-**Version:** 4.0.1 | **Updated:** December 2, 2026 | **Author:** Klumb3r
+**Version:** 4.1 | **Updated:** December 9, 2026 | **Author:** Klumb3r
 
 ## Features
 
@@ -83,6 +83,11 @@ These links open searches; they do not confirm that a game or DLC is available o
 
 ## Changelog
 
+### Version 4.1 - December 9, 2026
+
+* Moved the built-in make table to a separate file.
+* Updated the make list.
+
 ### Version 4.0.1 - December 2, 2026
 
 * Added mobile layout support to more IGCD pages.
@@ -91,7 +96,7 @@ These links open searches; they do not confirm that a game or DLC is available o
 
 * Added logos for fictional makes.
 * Added support for mobiles and small screens, including improved layouts for games, pages, logos, lists, and comments.
-* Updated the built-in make table.
+* Updated the make list.
 
 ### Version 3.1 - November 24, 2026
 
@@ -99,7 +104,7 @@ These links open searches; they do not confirm that a game or DLC is available o
 * Fixed developer and publisher search links on game pages, including comma-separated names.
 * Added clickable links to contributor names below vehicle images.
 * Improved the comments table so long messages display without stretching the page.
-* Updated the built-in make table.
+* Updated the make list.
 
 ### Version 3.0.1 - November 16, 2026
 

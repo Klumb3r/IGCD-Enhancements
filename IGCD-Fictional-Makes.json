@@ -676,14 +676,18 @@
       "gameIds": [1000016970, 1000011687],
       "logoBaseUrl": "https://raw.githubusercontent.com/Klumb3r/IGCD-Enhancements/main/logos/wipeout/",
       "makes": {
-        "AG Systems": {"logo": "AG-Systems.png"},
-        "Assegai": {"logo": "Assegai.png"},
-        "Auricom": {"logo": "Auricom.png"},
-        "FEISAR": {"logo": "FEISAR.png"},
+        "AG Systems": {"logo": "AG-Systems.png", "displayName": "Anti-Gravity Systems"},
+        "Assegai": {"logo": "Assegai.png", "displayName": "Assegai Developments"},
+        "Auricom": {"logo": "Auricom.png", "displayName": "Auricom Research Industries"},
+        "EG-X": {"logo": "EG-X.png", "displayName": "EG-X Technologies"},
+        "FEISAR": {"logo": "FEISAR.png", "displayName": "Federal European Industrial Science and Research"},
         "Goteki 45": {"logo": "Goteki-45.png"},
+        "Harimau": {"logo": "Harimau.png", "displayName": "Harimau International"},
         "Icaras": {"logo": "Icaras.png"},
-        "Piranha": {"logo": "Piranha.png", "aliases": ["Pir-naha"]},
-        "Qirex": {"logo": "Qirex.png"}
+        "Mirage": {"logo": "Mirage.png"},
+        "Piranha": {"logo": "Piranha.png", "aliases": ["Pir-hana"], "displayName": "Piranha Advancements"},
+        "Qirex": {"logo": "Qirex.png", "displayName": "Qirex Research and Development"},
+        "Triakis": {"logo": "Triakis.png", "displayName": "Triakis Industries"}
       },
       "vehicleIds": {}
     },

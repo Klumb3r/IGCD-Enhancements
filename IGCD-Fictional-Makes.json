@@ -672,6 +672,21 @@
         "Targ": [65343, 65270, 106120, 61734]
       }
     },
+    "Wipeout": {
+      "gameIds": [1000016970, 1000011687],
+      "logoBaseUrl": "https://raw.githubusercontent.com/Klumb3r/IGCD-Enhancements/main/logos/wipeout/",
+      "makes": {
+        "AG Systems": {"logo": "AG-Systems.png"},
+        "Assegai": {"logo": "Assegai.png"},
+        "Auricom": {"logo": "Auricom.png"},
+        "FEISAR": {"logo": "FEISAR.png"},
+        "Goteki 45": {"logo": "Goteki-45.png"},
+        "Icaras": {"logo": "Icaras.png"},
+        "Piranha": {"logo": "Piranha.png", "aliases": ["Pir-naha"]},
+        "Qirex": {"logo": "Qirex.png"}
+      },
+      "vehicleIds": {}
+    },
     "Others": {
       "gameIds": [],
       "logoBaseUrl": "https://raw.githubusercontent.com/Klumb3r/IGCD-Enhancements/main/logos/others/",

@@ -182,8 +182,8 @@
       },
       "vehicleIds": {}
     },
-    "GTA+Max Payne": {
-      "gameIds": [248048, 1000017089, 255202, 943432, 277723, 802999, 1648166, 1000017110, 100000078, 465482, 10000030, 290637, 402224, 314123, 815168, 1000009223],
+    "GTA+Max Payne+Manhunt": {
+      "gameIds": [386616, 1000009356, 248048, 1000017089, 255202, 943432, 277723, 802999, 1648166, 1000017110, 100000078, 465482, 10000030, 290637, 402224, 314123, 815168, 1000009223],
       "logoBaseUrl": "https://raw.githubusercontent.com/Klumb3r/IGCD-Enhancements/main/logos/gta/",
       "makes": {
         "Airgator Airboats": {"logo": "Airgator-Airboats.png"},
@@ -677,11 +677,13 @@
       "logoBaseUrl": "https://raw.githubusercontent.com/Klumb3r/IGCD-Enhancements/main/logos/others/",
       "makes": {
         "AMG Transport": {"logo": "../halo/AMG-Transport.png", "displayName": "AMG Transport Dynamics"},
+        "Lenovo": {"logo": "Lenovo.png"},
         "Quadra": {"logo": "../cyberpunk/Quadra.png", "displayName": "Quadra Motors"},
         "Quartz": {"logo": "Quartz.png"}
       },
       "vehicleIds": {
         "AMG Transport": [39750, 158016, 261082, 98131, 402442],
+        "Lenovo": [270808, 270809],
         "Quadra": [240164, 364241, 364722],
         "Quartz": [203904, 122156, 145101, 175420, 145104, 175421]
       }

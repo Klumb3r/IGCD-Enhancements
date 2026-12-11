@@ -2,7 +2,7 @@
 
 A [Tampermonkey](https://www.tampermonkey.net/) userscript that adds vehicle make logos, clickable information, and external search links to [IGCD](https://igcd.net/), the Internet Game Cars Database.
 
-**Version:** 4.1 | **Updated:** December 9, 2026 | **Author:** Klumb3r
+**Version:** 4.2 | **Updated:** December 12, 2026 | **Author:** Klumb3r
 
 ## Features
 
@@ -82,6 +82,16 @@ Try it on the [1998 Ford Crown Victoria](https://igcd.net/vehicle.php?id=50386).
 These links open searches; they do not confirm that a game or DLC is available on a particular store.
 
 ## Changelog
+
+### Version 4.2 - December 12, 2026
+
+* Added a button to report missing make logos with a counter for each vehicle.
+* Added temporary logos for makes whose logos are missing from IGCD.
+* Updated fictional make logo filenames for consistency.
+* Improved fictional make data caching to refresh once per hour and combined both make list refresh options.
+* Improved the display of long vehicle names on mobile.
+* Improved exception for Land Rover.
+* Added exception for Škoda.
 
 ### Version 4.1 - December 9, 2026
 

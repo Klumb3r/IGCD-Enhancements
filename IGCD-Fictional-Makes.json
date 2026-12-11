@@ -205,7 +205,6 @@
         "Cheval": {"logo": "Cheval.png"},
         "Classique": {"logo": "Classique.png"},
         "Coil": {"logo": "Coil.png"},
-        "Crest": {"logo": "Crest.png"},
         "Declasse": {"logo": "Declasse.png"},
         "Del Perro": {"logo": "Del-Perro.png"},
         "Dewbauchee": {"logo": "Dewbauchee.png"},
@@ -229,7 +228,7 @@
         "Imponte": {"logo": "Imponte.png"},
         "Interstate": {"logo": "Interstate.png"},
         "Invetero": {"logo": "Invetero.png"},
-        "Jack Sheepe": {"logo": "Jack Sheepe.png"},
+        "Jack Sheepe": {"logo": "Jack-Sheepe.png"},
         "JoBuilt": {"logo": "JoBuilt.png", "aliases": ["Jobuilt"]},
         "Karin": {"logo": "Karin.png"},
         "Kraken": {"logo": "Kraken.png", "displayName": "Kraken Submersibles"},
@@ -278,8 +277,7 @@
         "Western Motorcycle Company": {"logo": "Western-Motorcycle-Company.png", "matchNames": ["Western"], "classes": ["Misc.", "Road", "All-Terrain Sports", "Sporter", "Scooter", "Trail", "Custom Bike", "Sidecar", "Moped", "Race", "Proto / Concept (Bike)"]},
         "Whiffler": {"logo": "Whiffler.png"},
         "Willard": {"logo": "Willard.png"},
-        "Zirconium": {"logo": "Zirconium.png"},
-        "ZOOT": {"logo": "ZOOT.png"}
+        "Zirconium": {"logo": "Zirconium.png"}
       },
       "vehicleIds": {
         "Albany": [59586, 10162, 12515, 255221, 25142, 8735, 255376, 255222, 12504, 12684, 72440, 12506, 5474, 12516, 255223, 12502, 13132, 10410],

@@ -3660,7 +3660,6 @@
     "Garage Mak": 4917,
     "Sun Auto": 4918,
     "Voltex Racing": 4919,
-    "Rev Speed": 4920,
     "FAUR": 4922,
     "Gordon-Keeble": 4923,
     "Pacific Racing Team": 4924,
@@ -3779,6 +3778,7 @@
     "Option": 5160,
     "Reiter Engineering": 5161,
     "Comet": 5163,
-    "America EV": 5165
+    "America EV": 5165,
+    "Rev Speed": 5169
   }
 }

@@ -106,7 +106,7 @@
         "Lombardi": {"logo": "Lombardi.png"},
         "Onyx": {"logo": "Onyx.png"},
         "Robson": {"logo": "Robson.png"},
-        "WS Auto Racing": {"logo": "WS Auto Racing.png"},
+        "WS Auto Racing": {"logo": "WS-Auto-Racing.png"},
         "Zenden": {"logo": "Zenden.png"}
       },
       "vehicleIds": {}
@@ -177,8 +177,8 @@
       "gameIds": [190428, 19842076, 245138, 1000009108, 274533, 317600, 10000246, 10000134, 10000156, 1000010217, 1000014865, 475287, 10000033, 1000011667, 1000017782],
       "logoBaseUrl": "https://raw.githubusercontent.com/Klumb3r/IGCD-Enhancements/main/logos/granturismo/",
       "makes": {
-        "Gran Turismo": {"logo": "Gran Turismo.png"},
-        "Polyphony Digital": {"logo": "Polyphony Digital.png"}
+        "Gran Turismo": {"logo": "Gran-Turismo.png"},
+        "Polyphony Digital": {"logo": "Polyphony-Digital.png"}
       },
       "vehicleIds": {}
     },
@@ -629,16 +629,16 @@
         "Agosti": {"logo": "Agosti.png"},
         "Atterley": {"logo": "Atterley.png"},
         "Bogen": {"logo": "Bogen.png"},
-        "Brubeck Engines": {"logo": "Brubeck Engines.png", "aliases": ["Brubeck"]},
+        "Brubeck Engines": {"logo": "Brubeck-Engines.png", "aliases": ["Brubeck"]},
         "Cavale": {"logo": "Cavale.png"},
         "Centaurus": {"logo": "Centaurus.png"},
-        "De Vale": {"logo": "De Vale.png"},
+        "De Vale": {"logo": "De-Vale.png"},
         "Diemar": {"logo": "Diemar.png"},
         "Elek": {"logo": "Elek.png", "displayName": "Elek Motors"},
         "Ficarra": {"logo": "Ficarra.png", "displayName": "Ficarra Motors"},
         "Fruttato": {"logo": "Fruttato.png"},
         "Furnari": {"logo": "Furnari.png", "displayName": "Furnari Automotive"},
-        "Global Motors": {"logo": "Global Motors.png"},
+        "Global Motors": {"logo": "Global-Motors.png"},
         "Hardy": {"logo": "Hardy.png", "displayName": "Hardy Motorbikes"},
         "Kuruhawa": {"logo": "Kuruhawa.png", "displayName": "Kuruhawa Motorsports"},
         "Landrock": {"logo": "Landrock.png", "displayName": "Landrock Motors"},

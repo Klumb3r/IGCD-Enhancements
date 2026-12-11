@@ -1,12 +1,13 @@
 // ==UserScript==
 // @name         IGCD Enhancements
-// @version      4.1
+// @version      4.2
 // @updateURL    https://raw.githubusercontent.com/Klumb3r/IGCD-Enhancements/main/IGCD-Enhancements.user.js
 // @downloadURL  https://raw.githubusercontent.com/Klumb3r/IGCD-Enhancements/main/IGCD-Enhancements.user.js
 // @author       Klumb3r
 // @description  Shows logo, several links are now clickable, and adds external links to game pages
 // @match        *://*.igcd.net/*
 // @connect      raw.githubusercontent.com
+// @connect      igcd-logo-reports.klumb3r.workers.dev
 // @grant        GM_xmlhttpRequest
 // @grant        GM_getValue
 // @grant        GM_setValue
@@ -15,6 +16,8 @@
 
 (function() {
     'use strict';
+
+    // === Shared text and label helpers ===
 
     // Remove accents and specific characters from a string
     const removeAccents = (text) => text.normalize('NFD').replace(/[\u0300-\u036fĐđĆć]/g, (match) => ({ 'Đ': 'D', 'đ': 'd', 'Ć': 'C', 'ć': 'c' }[match] || ''));
@@ -35,6 +38,8 @@
         return value.startsWith(expected);
     });
     const findBoldUiLabel = (labels) => Array.from(document.querySelectorAll('b')).find(bold => uiLabelStartsWith(bold.textContent, labels));
+
+    // === Real make catalog ===
 
     // Make IDs, ordered by numeric ID (not by country or make name)
     const makeIdsCacheKey = 'igcd-enhancements-make-ids-v1';
@@ -92,15 +97,7 @@
         return makeIdsPromise;
     };
 
-    const registerMakeIdsRefresh = () => {
-        GM_registerMenuCommand('Refresh make ID list from GitHub', async () => {
-            try {
-                await refreshMakeIds();
-                window.location.reload();
-            } catch (_) {}
-        });
-    };
-
+    // === Real make logos and title helpers ===
 
     // Check if an image URL exists by making a HEAD request
     const checkImage = async (make, countryCode = null, logoId = null) => {
@@ -183,7 +180,10 @@
         return {logoUrl, linkUrl, textLinkUrl, noLogo};
     };
 
+    // === Fictional make catalog and logos ===
+
     const fictionalVehicleCacheKey = 'igcd-enhancements-fictional-vehicles-v1';
+    const fictionalVehicleRefreshTimeKey = 'igcd-enhancements-fictional-vehicles-refresh-time-v1';
     const fictionalVehicleCatalogUrl = 'https://raw.githubusercontent.com/Klumb3r/IGCD-Enhancements/main/IGCD-Fictional-Makes.json';
     let fictionalVehicleDataPromise;
 
@@ -238,6 +238,7 @@
                     if (response.status < 200 || response.status >= 300) throw new Error('Catalog download failed');
                     const data = parseFictionalVehicleData(response.responseText);
                     await GM_setValue(fictionalVehicleCacheKey, response.responseText);
+                    await GM_setValue(fictionalVehicleRefreshTimeKey, Date.now());
                     resolve(data);
                 } catch (error) {
                     reject(error);
@@ -251,21 +252,21 @@
     const loadFictionalVehicleData = () => {
         if (fictionalVehicleDataPromise) return fictionalVehicleDataPromise;
         const cachedData = readCachedFictionalVehicleData();
-        // Use a valid cache immediately, then refresh it in the background.
+        const lastRefresh = Number(GM_getValue(fictionalVehicleRefreshTimeKey, 0));
+        const refreshIsDue = !Number.isFinite(lastRefresh) || Date.now() - lastRefresh >= makeIdsRefreshInterval;
+        // Use a valid cache immediately, then refresh it in the background once an hour.
         // On first use, wait for GitHub so no manual JSON import is needed.
         fictionalVehicleDataPromise = cachedData
             ? Promise.resolve(cachedData)
             : refreshFictionalVehicleData().catch(() => null);
-        if (cachedData) refreshFictionalVehicleData().catch(() => {});
+        if (cachedData && refreshIsDue) refreshFictionalVehicleData().catch(() => {});
         return fictionalVehicleDataPromise;
     };
 
-    const registerFictionalVehicleImport = () => {
-        GM_registerMenuCommand('Refresh fictional makes from GitHub', async () => {
-            try {
-                await refreshFictionalVehicleData();
-                window.location.reload();
-            } catch (_) {}
+    const registerCatalogRefresh = () => {
+        GM_registerMenuCommand('Refresh data from GitHub', async () => {
+            await Promise.allSettled([refreshMakeIds(), refreshFictionalVehicleData()]);
+            window.location.reload();
         });
     };
     const getFictionalVehicleFranchise = (data) => {
@@ -404,11 +405,13 @@
             if (titleText) {
                 titleText.style.setProperty('grid-column', '1 / -1', 'important');
                 titleText.style.setProperty('grid-row', '2', 'important');
-                titleText.style.setProperty('align-items', 'center', 'important');
-                titleText.style.setProperty('text-align', 'center', 'important');
+                titleText.style.setProperty('align-items', 'flex-start', 'important');
+                titleText.style.setProperty('text-align', 'left', 'important');
             }
         }
     };
+
+    // === Vehicle page title and logos ===
 
     // Process vehicle title
     const processVehicleTitle = async () => {
@@ -421,12 +424,16 @@
         const vehicleInfoCard = targetH5.closest('.card-custom');
         if (vehicleInfoCard) vehicleInfoCard.setAttribute('data-igcd-vehicle-info-card', '');
 
-        let originalText = targetH5.textContent.replace(/\s+/g, ' ').trim().replace(/\bLand-Rover\b/g, "Land Rover");
+        let originalText = targetH5.textContent.replace(/\s+/g, ' ').trim();
         const yearMatch = originalText.match(/^(\d{4})\s+(.*)/);
         const year = yearMatch ? yearMatch[1] : '';
         const makeAndModel = yearMatch ? yearMatch[2] : originalText;
         const words = makeAndModel.split(' ');
 
+        const temporaryLogoUrl = make => {
+            const id = makeIds[make];
+            return id == null ? '' : `https://raw.githubusercontent.com/Klumb3r/IGCD-Enhancements/main/logos/temp/${id}.png`;
+        };
         let foundMake = '';
         let foundModel = '';
         let makeLogoUrl = '';
@@ -454,8 +461,8 @@
                 // Some IGCD links store accented letters as HTML entities.
                 const decoder = document.createElement('textarea');
                 decoder.innerHTML = encodedMake;
-                const candidate = decoder.value.replace(/\s+/g, ' ').trim().replace(/\bLand-Rover\b/g, 'Land Rover');
-                const key = candidate === 'Land Rover' ? 'Land-Rover' : candidate;
+                const candidate = decoder.value.replace(/\s+/g, ' ').trim();
+                const key = candidate;
                 if(Object.prototype.hasOwnProperty.call(makeIds, key) &&
                    (makeAndModel === candidate || makeAndModel.startsWith(candidate + ' '))) {
                     linkedMake = candidate;
@@ -466,7 +473,7 @@
         }
 
         if(linkedMake){
-            const key = linkedMake === 'Land Rover' ? 'Land-Rover' : linkedMake;
+            const key = linkedMake;
             const exception = exceptions(linkedMake, originCountryCode);
             foundMake = linkedMake;
             foundModel = makeAndModel.slice(linkedMake.length).trim();
@@ -478,7 +485,7 @@
             let knownMake = '';
             for (const make in makeIds) {
                 if(!Object.prototype.hasOwnProperty.call(makeIds, make)) continue;
-                const name = make === 'Land-Rover' ? 'Land Rover' : make;
+                const name = make;
                 if(name.length > knownMake.length &&
                    (makeAndModel === name || makeAndModel.startsWith(name + ' '))) {
                     knownMake = name;
@@ -505,7 +512,7 @@
                 }
 
                 // Known IDs identify the make even when its logo file is absent
-                const logoId = makeIds[candidate === 'Land Rover' ? 'Land-Rover' : candidate];
+                const logoId = makeIds[candidate];
                 if(logoId !== undefined) {
                     foundMake = candidate;
                     foundModel = words.slice(i).join(' ');
@@ -598,7 +605,11 @@
                     objectFit:'contain'
                 });
                 // Keep the clickable space if the logo is missing or fails to load.
-                logoImg.onerror = () => { logoImg.remove(); };
+                logoImg.onerror = () => {
+                    const fallback = temporaryLogoUrl(foundMake);
+                    if (fallback && logoImg.src !== fallback) logoImg.src = fallback;
+                    else logoImg.remove();
+                };
                 logoImg.src = makeLogoUrl;
                 logoLink.appendChild(logoImg);
                 container.appendChild(logoLink);
@@ -700,19 +711,28 @@
                     [data-igcd-vehicle-title][data-igcd-has-fictional-logo] > img[data-igcd-fictional-logo] {
                         padding: 0 !important;
                     }
+                    [data-igcd-vehicle-title-text] {
+                        min-width: 0 !important;
+                        align-items: flex-start !important;
+                        text-align: left !important;
+                        overflow-wrap: anywhere !important;
+                    }
                     [data-igcd-vehicle-title][data-igcd-has-fictional-logo] > [data-igcd-vehicle-title-text] {
                         grid-column: 1 / -1 !important;
                         grid-row: 2 !important;
                         box-sizing: border-box !important;
                         width: 100% !important;
                         min-width: 0 !important;
-                        align-items: center !important;
-                        text-align: center !important;
+                        align-items: flex-start !important;
+                        text-align: left !important;
                         overflow-wrap: anywhere !important;
                     }
                     [data-igcd-vehicle-model] {
-                        white-space: nowrap !important;
-                        font-size: 0.9em !important;
+                        max-width: 100% !important;
+                        white-space: normal !important;
+                        font-size: 1em !important;
+                        text-align: left !important;
+                        overflow-wrap: anywhere !important;
                     }
                 }
             `;
@@ -726,6 +746,8 @@
     };
 
     // Make Surname, Chassis, and Extra info clickable
+    // === Clickable information and country ===
+
     const processClickableInfo = () => {
         if (!window.location.href.includes('vehicle.php')) return;
 
@@ -828,6 +850,8 @@
     };
 
     // Make Publisher and Developer clickable
+    // === Game information and links ===
+
     const processGameInfo = () => {
         if (!window.location.href.includes('game.php')) return;
         const gameFields = [
@@ -1105,6 +1129,8 @@
     };
 
     // Fit game-page tabs and the repeated vehicle cards to mobile screens.
+    // === Page layouts and comments ===
+
     const fixGamePageMobileLayout = () => {
         const isGamePage = window.location.pathname.includes('game.php');
         const isGamesListPage = window.location.pathname.includes('games.php');
@@ -1663,6 +1689,8 @@
         });
     };
     // Make vehicle picture contributors clickable
+    // === Contributors ===
+
     const processVehicleContributors = () => {
         if (!window.location.href.includes('vehicle.php')) return;
 
@@ -1762,6 +1790,8 @@
     };
 
     // Show the game name from the current page title on its cover.
+    // === Cover titles and visible names ===
+
     const addGameCoverTitle = () => {
         if (!window.location.href.includes('vehicle.php')) return;
         const gameMatch = document.title.match(/^IGCD\.net:\s+.*?\s+(?:in|dans|en)\s+(.+)$/i);
@@ -1774,17 +1804,230 @@
         });
     };
 
+    // Adjust visible names after links and logo lookups have been created.
+    const displayMakeNames = () => {
+        const update = node => {
+            if (node.nodeType === Node.TEXT_NODE) {
+                if (!node.parentElement?.closest('script, style, textarea, input, select, option, [contenteditable]')) {
+                    node.nodeValue = node.nodeValue.replace(/\bLand-Rover\b/g, 'Land Rover');
+                    node.nodeValue = node.nodeValue.replace(/\bSkoda\b/g, '\u0160koda');
+                }
+            } else if (node.nodeType === Node.ELEMENT_NODE && !node.matches('script, style, textarea, input, select, option, [contenteditable]')) {
+                node.childNodes.forEach(update);
+            }
+        };
+        update(document.body);
+        new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(update)))
+            .observe(document.body, { childList: true, subtree: true });
+    };
+
+    // === Start page enhancements ===
+
     // Execute all functions
-    registerMakeIdsRefresh();
-    registerFictionalVehicleImport();
+    registerCatalogRefresh();
     processClickableInfo();
     processGameInfo();
     fixGamePageMobileLayout();
     addGameCoverTitle();
-    processVehicleTitle().then(() => { findAndLogCountry(); });
+    processVehicleTitle().then(() => { findAndLogCountry(); displayMakeNames(); });
     addExternalGameLinks();
     processDlcLinks();
     processContributors();
     processVehicleContributors();
     fixCommentsTableLayout();
+})();
+
+// === Missing logo reports ===
+
+// Report missing make logos.
+(() => {
+    'use strict';
+
+    const REPORT_URL = 'https://igcd-logo-reports.klumb3r.workers.dev/report';
+    const clean = value => String(value || '').replace(/\s+/g, ' ').trim();
+    const pageUrl = new URL(window.location.href);
+    if (!/\/vehicle\.php$/.test(pageUrl.pathname) || !/^\d+$/.test(pageUrl.searchParams.get('id') || '')) return;
+    if (document.getElementById('igcd-logo-report-one-click-test')) return;
+
+    const host = document.createElement('div');
+    host.id = 'igcd-logo-report-one-click-test';
+    // Keep report button styles separate from the page.
+    host.style.cssText = 'position:absolute;left:0;right:0;bottom:0;z-index:5;display:block;';
+    const root = host.attachShadow({ mode: 'open' });
+    const style = document.createElement('style');
+    style.textContent = `
+        :host { color-scheme:dark; text-align:center; font:10px/1.25 Arial,sans-serif; }
+        button { display:block; width:100%; box-sizing:border-box; padding:3px 1px; border:0;
+            background:transparent; color:#a9a9b4; font:inherit; cursor:pointer; }
+        button:hover:not(:disabled) { color:#aeb7ff; text-decoration:underline; }
+        button:focus-visible { outline:2px solid #fff; outline-offset:3px; }
+        button:disabled { opacity:.65; cursor:default; }
+        .report-hint { box-sizing:border-box; padding:0 2px 2px; color:#a9a9b4;
+            font:9px/1.15 Arial,sans-serif; overflow-wrap:anywhere; }
+    `;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Report missing logo';
+    button.setAttribute('aria-label', 'Send missing logo report');
+    const hint = document.createElement('div');
+    hint.className = 'report-hint';
+    hint.textContent = 'If you have the logo, send it to Klumb3r on Discord.';
+    hint.hidden = true;
+    hint.addEventListener('click', event => {
+        event.preventDefault();
+        event.stopPropagation();
+    });
+    root.append(style, button, hint);
+    // Wait for the main script's reserved logo box, including asynchronous loading.
+    // Never show a page-wide floating button or a button while a logo is loading.
+    let mountedSlot = null;
+    let originalPosition = '';
+    let changedPosition = false;
+
+    function findLogoSlot() {
+        const container = document.querySelector('[data-igcd-vehicle-title]');
+        const text = container?.querySelector('[data-igcd-vehicle-title-text]');
+        if (!text) return null;
+        const slot = container.firstElementChild;
+        // The main script reserves its first child (100 x 80 px) for the real make.
+        if (!slot || slot === text || !['A', 'DIV'].includes(slot.tagName)) return null;
+        const images = Array.from(slot.querySelectorAll('img'));
+        if (images.some(image => !image.complete || image.naturalWidth > 0)) return null;
+        return slot;
+    }
+
+    function updatePlacement() {
+        const slot = findLogoSlot();
+        if (slot === mountedSlot && host.parentElement === slot) return;
+        if (mountedSlot) {
+            host.remove();
+            if (changedPosition && mountedSlot.style.position === 'relative') {
+                mountedSlot.style.position = originalPosition;
+            }
+        }
+        mountedSlot = slot;
+        if (!slot) return;
+        originalPosition = slot.style.position;
+        changedPosition = window.getComputedStyle(slot).position === 'static';
+        if (changedPosition) slot.style.position = 'relative';
+        slot.appendChild(host);
+    }
+
+    let placementPending = false;
+    function schedulePlacement() {
+        if (placementPending) return;
+        placementPending = true;
+        queueMicrotask(() => {
+            placementPending = false;
+            updatePlacement();
+        });
+    }
+    const observer = new MutationObserver(schedulePlacement);
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+    document.addEventListener('load', schedulePlacement, true);
+    document.addEventListener('error', schedulePlacement, true);
+    updatePlacement();
+
+    function readReporterName() {
+        const accountMenu = document.querySelector('ul[aria-labelledby="navbarDropdown"]');
+        if (!accountMenu?.querySelector('a[href*="logout.php"]')) return 'Guest';
+        // Read only the nickname span; the account menu also contains private details.
+        const nickname = document.querySelector('#navbarDropdown .navbar-text-desktop') ||
+            document.querySelector('span.navbar-text-desktop');
+        return clean(nickname?.textContent) || 'Guest';
+    }
+
+    function readVehicleTitle() {
+        const heading = document.querySelector('[data-igcd-vehicle-title-heading], h5');
+        const title = heading?.querySelector('[data-igcd-vehicle-title-text]');
+        return (title
+            ? clean(Array.from(title.children, part => clean(part.textContent)).join(' '))
+            : clean(heading?.innerText || heading?.textContent)) || clean(document.title);
+    }
+
+    function readOriginCountry() {
+        const labels = ['origin', 'origine', 'origen'];
+        const label = Array.from(document.querySelectorAll('b, strong')).find(element =>
+            labels.includes(clean(element.textContent).toLowerCase().replace(/:$/, '').trim())
+        );
+        if (!label) return 'Unknown';
+        let flag = label.querySelector('img');
+        let country = '';
+        for (let node = label.nextSibling; node; node = node.nextSibling) {
+            if (['BR', 'B', 'STRONG'].includes(node.nodeName)) break;
+            flag ||= node.matches?.('img') ? node : node.querySelector?.('img');
+            country += ' ' + (node.nodeType === Node.TEXT_NODE ? node.textContent : node.textContent || '');
+        }
+        country = clean(country) || clean(flag?.alt) || 'Unknown';
+        const match = /(?:^|\/)drapeaux\/([a-z]{2,3})\.(?:png|gif|svg|webp)(?:[?#]|$)/i.exec(flag?.getAttribute('src') || flag?.src || '');
+        const flagCodes = { UK: 'GB', CZK: 'CZ' };
+        let code = match?.[1].toUpperCase();
+        code = flagCodes[code] || code;
+        if (!code || code.length !== 2 || ['XX', 'ZZ', 'CS', 'SU', 'DD', 'YU'].includes(code)) return country;
+        const emoji = String.fromCodePoint(...Array.from(code, letter => 0x1F1E6 + letter.charCodeAt(0) - 65));
+        return `${emoji} ${country}`;
+    }
+
+    const escapeDiscordLabel = text => text.replace(/[\\[\]*_~`<>|]/g, '\\$&');
+
+    function buildReport() {
+        const vehicleUrl = new URL('/vehicle.php', 'https://igcd.net');
+        vehicleUrl.searchParams.set('id', pageUrl.searchParams.get('id'));
+        const title = escapeDiscordLabel(readVehicleTitle() || 'Unknown');
+        return ['\u2500'.repeat(28),
+            `**__Reported by:__** ${escapeDiscordLabel(readReporterName())}`,
+            `**__Make:__** [${title}](${vehicleUrl.href})`,
+            `**__Country:__** ${readOriginCountry()}`].join('\n');
+    }
+
+    function sendReport() {
+        return new Promise(resolve => {
+            const failed = () => resolve(false);
+            GM_xmlhttpRequest({
+                method: 'POST', url: REPORT_URL,
+                headers: { 'Content-Type': 'application/json' },
+                data: JSON.stringify({
+                    content: buildReport().slice(0, 2000),
+                    allowed_mentions: { parse: [] }, flags: 4
+                }),
+                timeout: 15000,
+                onload: response => {
+                    try {
+                        const message = JSON.parse(response.responseText);
+                        resolve(response.status === 200 && message.ok === true ? message : null);
+                    } catch (_) { failed(); }
+                },
+                onerror: failed, ontimeout: failed, onabort: failed
+            });
+        });
+    }
+
+    let busy = false;
+    let reported = false;
+    async function reportLogo() {
+        if (busy || reported || !findLogoSlot()) return;
+        busy = true;
+        button.disabled = true;
+        button.textContent = 'Report sent';
+        button.setAttribute('aria-label', 'Report sent');
+        let result = null;
+        try { result = await sendReport(); } catch (_) {}
+        reported = !!result;
+        busy = false;
+        button.disabled = reported;
+        const count = result?.count;
+        const reportText = Number.isSafeInteger(count) && count > 0
+            ? `Reported ${count} ${count === 1 ? 'time' : 'times'}`
+            : 'Report sent';
+        button.textContent = reported ? reportText : 'Report missing logo';
+        button.setAttribute('aria-label', reported ? reportText : 'Send missing logo report');
+        hint.hidden = !reported;
+    }
+
+    button.addEventListener('click', event => {
+        // A missing logo can be an empty make link; do not navigate to that link.
+        event.preventDefault();
+        event.stopPropagation();
+        reportLogo();
+    });
 })();

@@ -696,13 +696,15 @@
         "AMG Transport": {"logo": "../halo/AMG-Transport.png", "displayName": "AMG Transport Dynamics"},
         "Lenovo": {"logo": "Lenovo.png"},
         "Quadra": {"logo": "../cyberpunk/Quadra.png", "displayName": "Quadra Motors"},
-        "Quartz": {"logo": "Quartz.png"}
+        "Quartz": {"logo": "Quartz.png"},
+        "Weihuwan Automotives": {"logo": "Weihuwan-Automotives.png"}
       },
       "vehicleIds": {
         "AMG Transport": [39750, 158016, 261082, 98131, 402442],
         "Lenovo": [270808, 270809],
         "Quadra": [240164, 364241, 364722],
-        "Quartz": [203904, 122156, 145101, 175420, 145104, 175421]
+        "Quartz": [203904, 122156, 145101, 175420, 145104, 175421],
+        "Weihuwan Automotives": [89256]
       }
     }
   }

@@ -693,6 +693,7 @@
       "gameIds": [],
       "logoBaseUrl": "https://raw.githubusercontent.com/Klumb3r/IGCD-Enhancements/main/logos/others/",
       "makes": {
+        "Bryson": {"logo": "Bryson.png"},
         "AMG Transport": {"logo": "../halo/AMG-Transport.png", "displayName": "AMG Transport Dynamics"},
         "Lenovo": {"logo": "Lenovo.png"},
         "Quadra": {"logo": "../cyberpunk/Quadra.png", "displayName": "Quadra Motors"},
@@ -700,6 +701,7 @@
         "Weihuwan Automotives": {"logo": "Weihuwan-Automotives.png"}
       },
       "vehicleIds": {
+        "Bryson": [44705],
         "AMG Transport": [39750, 158016, 261082, 98131, 402442],
         "Lenovo": [270808, 270809],
         "Quadra": [240164, 364241, 364722],
